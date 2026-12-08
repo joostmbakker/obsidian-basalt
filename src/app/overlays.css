@@ -8,6 +8,13 @@
   border: 1px solid var(--basalt-border);
 }
 
+.popover.hover-popover,
+.suggestion-container,
+.cm-tooltip.cm-tooltip-autocomplete {
+  background-color: var(--basalt-surface-1);
+  box-shadow: var(--basalt-shadow-float);
+}
+
 .modal-bg {
   background-color: var(--basalt-scrim);
 }
