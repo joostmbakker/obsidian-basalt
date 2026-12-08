@@ -35,6 +35,7 @@
 @import "app/controls.css";
 @import "app/overlays.css";
 @import "app/find.css";
+@import "app/search.css";
 @import "app/notices.css";
 @import "app/empty-state.css";
 @import "app/tooltip.css";
