@@ -19,6 +19,7 @@
 @import "editor/links.css";
 @import "editor/tags.css";
 @import "editor/code.css";
+@import "editor/mermaid.css";
 @import "editor/tables.css";
 @import "editor/blockquote.css";
 @import "editor/hr.css";

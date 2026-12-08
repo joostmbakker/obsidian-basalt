@@ -256,6 +256,21 @@ Courier New print-font override embedded it for body text. The screen styles
 for the tested elements matched before and after the print rules in both
 Reading View and Live Preview.
 
+### Mermaid smoke test
+
+Copy **Mermaid smoke fixture** and **Mermaid embed host** from
+[`scripts/preview/notes/`](scripts/preview/notes/) into the same folder in a
+Basalt vault. Open both notes in Reading View and Live Preview. Switch between
+dark and light while the diagrams are open. Check labels, arrows, sequence
+notes, the explicitly colored node and the link on **Downstream report**.
+Obsidian applies its dark-mode SVG filter to the entire diagram, including
+author colors.
+
+Export **Mermaid smoke fixture** from each mode and check that the sequence
+diagram retains the rightmost participant and the **Acknowledge successful
+processing** message. On Obsidian 1.14.4 for macOS, both Letter exports included
+the complete sequence diagram and the flowchart link.
+
 </details>
 
 ## Credits
