@@ -280,11 +280,11 @@
   --nav-heading-color-collapsed-hover: var(--basalt-text-muted);
 
   /* Status bar */
-  --status-bar-background: transparent;
+  --status-bar-background: var(--basalt-surface-1);
   --status-bar-border-width: 0;
   --status-bar-border-color: transparent;
   --status-bar-font-size: var(--basalt-ui-size-2);
-  --status-bar-text-color: var(--basalt-text-faint);
+  --status-bar-text-color: var(--basalt-text-muted);
 
   /* Modals, prompt, menus */
   --modal-radius: var(--basalt-radius-6);
