@@ -47,10 +47,10 @@
   background-color: transparent;
   color: var(--color-red);
 }
-/* The box-shadow reset above also removes Obsidian's focus ring; restore one. */
+/* Keep the shared inset outline and suppress Obsidian's pill focus shadow. */
 .empty-state-action-list > .empty-state-action.mod-pill:focus-visible {
   border-radius: var(--basalt-radius-2);
-  box-shadow: var(--basalt-focus-ring);
+  box-shadow: none;
 }
 /* Underline the label only, so the hotkey sits outside the decoration. */
 /* Chromium supports decoration colour; doiuse flags the feature group because

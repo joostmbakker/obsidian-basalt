@@ -167,6 +167,10 @@
   background-color: var(--basalt-invert-bg);
 }
 
+.basalt-tabs-ink .mod-root .workspace-tabs.mod-active:not(.mod-stacked) > .workspace-tab-header-container .workspace-tab-header.is-active:focus-visible {
+  outline-color: var(--basalt-focus-color-invert);
+}
+
 .basalt-tabs-ink .mod-root .workspace-tabs.mod-active:not(.mod-stacked) > .workspace-tab-header-container .workspace-tab-header.is-active .workspace-tab-header-inner-title,
 .basalt-tabs-ink .mod-root .workspace-tabs.mod-active:not(.mod-stacked) > .workspace-tab-header-container .workspace-tab-header.is-active .workspace-tab-header-inner-icon {
   color: var(--basalt-invert-fg);

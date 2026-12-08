@@ -16,7 +16,7 @@ Errors (exit 1):
                (skipped when the local, untracked SPEC.md is absent)
   unused-token a --basalt-* token defined in src/foundation/ and never read
   undefined    var(--basalt-*) that no module defines
-  contrast     a text token below its floor (CONTRAST below) on a surface
+  contrast     a text or focus colour below its contrast floor on a surface
   important    !important without a comment on its line or the line above
 With --app-css, also warns about Obsidian variables mappings.css sets that
 Obsidian's app.css never reads (warning only: plugins and JS may read them).
@@ -42,6 +42,10 @@ CONTRAST = [
     ("text-muted", 4.5, SURFACES),
     ("text-faint", 4.5, ["bg", "bg-sidebar", "surface-1", "surface-2"]),
     ("accent", 3.0, SURFACES),
+]
+FOCUS_CONTRAST = [
+    ("focus-color", 3.0, SURFACES),
+    ("focus-color-invert", 3.0, ["invert-bg", "invert-bg-hover"]),
 ]
 
 NAMED = ("white|black|red|green|blue|gray|grey|silver|maroon|purple|fuchsia|lime|"
@@ -126,6 +130,15 @@ def parse_colour(value, scope, depth=0):
     if m and all(v in scope for v in m.groups()):
         h, s, l = (float(scope[v].rstrip("%")) for v in m.groups())
         return colorsys.hls_to_rgb(h / 360, l / 100, s / 100)
+    # Opaque sRGB mixes of two tokens, as used by the focus colours.
+    m = re.fullmatch(r"color-mix\(in srgb,\s*(var\(--[\w-]+\))\s+([\d.]+)%,\s*(var\(--[\w-]+\))\)", value)
+    if m and depth < 10:
+        first, percentage, second = m.groups()
+        a = parse_colour(first, scope, depth + 1)
+        b = parse_colour(second, scope, depth + 1)
+        weight = float(percentage) / 100
+        if a is not None and b is not None:
+            return tuple(x * weight + y * (1 - weight) for x, y in zip(a, b))
     return None
 
 
@@ -220,21 +233,30 @@ def main(argv):
     for mode in MODES:
         scope = dict(shared_scope)
         scope.update(mode_scope[mode])
-        for text, floor, grounds in CONTRAST:
-            at = mode_line[mode].get("--basalt-" + text, "?")
-            fg = parse_colour(scope.get("--basalt-" + text, ""), scope)
-            if fg is None:
-                err(TOKENS, at, "contrast", "%s: can't parse --basalt-%s" % (mode, text))
-                continue
-            for ground in grounds:
-                bg = parse_colour(scope.get("--basalt-" + ground, ""), scope)
-                if bg is None:
-                    err(TOKENS, at, "contrast", "%s: can't parse --basalt-%s" % (mode, ground))
+        cases = [
+            (mode, scope, CONTRAST + FOCUS_CONTRAST),
+            # Per-channel extremes bound the luminance of the opaque sRGB mix
+            # for any user accent, including completely black or white.
+            (mode + " (black accent)", {**scope, "--accent-l": "0%"}, FOCUS_CONTRAST),
+            (mode + " (white accent)", {**scope, "--accent-l": "100%"}, FOCUS_CONTRAST),
+        ]
+        for label, colours, checks in cases:
+            for role, floor, grounds in checks:
+                name = "--basalt-" + role
+                at = mode_line[mode].get(name, defined_foundation.get(name, (TOKENS, "?"))[1])
+                fg = parse_colour(colours.get(name, ""), colours)
+                if fg is None:
+                    err(TOKENS, at, "contrast", "%s: can't parse %s" % (label, name))
                     continue
-                ratio = contrast(fg, bg)
-                if ratio < floor:
-                    err(TOKENS, at, "contrast", "%s --basalt-%s on --basalt-%s is %.2f:1, floor %.1f:1"
-                        % (mode, text, ground, ratio, floor))
+                for ground in grounds:
+                    bg = parse_colour(colours.get("--basalt-" + ground, ""), colours)
+                    if bg is None:
+                        err(TOKENS, at, "contrast", "%s: can't parse --basalt-%s" % (label, ground))
+                        continue
+                    ratio = contrast(fg, bg)
+                    if ratio < floor:
+                        err(TOKENS, at, "contrast", "%s %s on --basalt-%s is %.2f:1, floor %.1f:1"
+                            % (label, name, ground, ratio, floor))
 
     # !important needs a reason next to it.
     for rel, text in raw.items():
