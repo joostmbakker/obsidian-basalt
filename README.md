@@ -237,6 +237,24 @@ The harness renders replicas, not the app: layout JS, CodeMirror, plugins and
 the graph renderer don't run. Confirm visual changes in Obsidian itself, in
 dark and light mode, reading and live preview.
 
+### PDF export smoke test
+
+Copy both notes from [`scripts/preview/notes/`](scripts/preview/notes/) into the
+same folder in a Basalt vault. Open **PDF Export Smoke** and run **Export to
+PDF** from the command palette in dark mode and again in light mode. Use the
+same paper size and margins for both exports.
+
+Check that the code block stays on one page, that the five-column table keeps
+the **WIDE TABLE END** cell, and that all 40 numbered rows, the embedded note,
+the link and the footnote appear. Inspect the PDF font list with `pdffonts` and
+the link target with `pdfinfo -url`.
+
+On Obsidian 1.14.4 for macOS, both Letter exports rendered the same five pages
+and embedded Basalt Serif, Geist and Geist Mono. A separate export with a
+Courier New print-font override embedded it for body text. The screen styles
+for the tested elements matched before and after the print rules in both
+Reading View and Live Preview.
+
 </details>
 
 ## Credits
