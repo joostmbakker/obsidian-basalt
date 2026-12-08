@@ -1,0 +1,14 @@
+/* --- Mermaid --------------------------------------------------------------- */
+
+@media print {
+  .print .markdown-rendered .mermaid {
+    break-inside: avoid;
+  }
+
+  /* Obsidian's renderer can give diagrams a fixed intrinsic width. Scale the
+     SVG to the printable column so the rightmost actors and labels fit. */
+  .print .markdown-rendered .mermaid > svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
