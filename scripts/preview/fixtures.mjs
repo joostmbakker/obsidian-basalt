@@ -601,4 +601,50 @@ const explorerFixture = {
   ],
 };
 
-export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture];
+/* ------------------------------------------------------------------------ */
+/* Status bar                                                                */
+/* ------------------------------------------------------------------------ */
+
+// The replica positions each bar against its own frame in place of the window.
+// Item and counter markup follows Obsidian 1.14.4's desktop status bar.
+function statusBarFrame({ label, width, crowded = false }) {
+  const paragraph = '<p>The status bar overlays these lines as the note scrolls. Each reading is checked against the previous entry before it goes into the field log.</p>';
+  const content = `<div class="view-content"><div class="markdown-preview-view markdown-rendered" style="padding: 0 16px">${paragraph.repeat(8)}</div></div>`;
+
+  return {
+    label,
+    width,
+    height: 245,
+    html: `
+      <div style="position: relative; display: flex; flex-direction: column; --status-bar-position: absolute;${crowded ? " zoom: 1.25;" : ""}">
+        ${rootLeaf({ type: "markdown", title: "Field log", content })}
+        <div class="status-bar">
+          <div class="status-bar-item plugin-backlink mod-clickable">12 backlinks</div>
+          <div class="status-bar-item plugin-properties mod-clickable">4 properties</div>
+          <div class="status-bar-item plugin-editor-status mod-clickable" aria-label="Editor mode">
+            <span class="status-bar-item-icon">${icon("file-text")}</span>
+          </div>
+          <div class="status-bar-item plugin-word-count">
+            <span class="status-bar-item-segment">1,247 words</span>
+            <span class="status-bar-item-segment">7,536 characters</span>
+          </div>
+          <div class="status-bar-item plugin-sync" data-tooltip-position="top" aria-label="Sync">
+            <div class="status-bar-item-segment"><span class="status-bar-item-icon sync-status-icon">${icon("rotate-ccw")}</span></div>
+          </div>
+          ${crowded ? '<div class="status-bar-item mod-clickable">Indexing project notes and attachment metadata</div>' : ""}
+        </div>
+      </div>`,
+    force: [{ sel: ".status-bar-item.plugin-backlink", states: ["hover"] }],
+  };
+}
+
+const statusBar = {
+  id: "status-bar",
+  title: "Status bar",
+  frames: [
+    statusBarFrame({ label: "Reading view · counters over note text", width: 720 }),
+    statusBarFrame({ label: "Narrow viewport · extra plugin status at 125% zoom", width: 340, crowded: true }),
+  ],
+};
+
+export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar];
