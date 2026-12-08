@@ -161,11 +161,15 @@
   --basalt-ui-size-5: 13px;
   --basalt-ui-size-6: 14px;
 
-  /* Accent halos: soft for pointer focus and hover, full for keyboard focus */
+  /* Accent halos supplement the keyboard stroke or soft field focus. */
   --basalt-accent-tint-soft: color-mix(in srgb, var(--basalt-accent) 22%, transparent);
   --basalt-accent-tint: color-mix(in srgb, var(--basalt-accent) 30%, transparent);
   --basalt-focus-ring-soft: 0 0 0 3px var(--basalt-accent-tint-soft);
-  --basalt-focus-ring: 0 0 0 3px var(--basalt-accent-tint);
+
+  /* Bias the opaque stroke toward contrasting ink even at extreme custom accents. */
+  --basalt-focus-color: color-mix(in srgb, var(--basalt-accent) 40%, var(--basalt-text-strong));
+  --basalt-focus-color-invert: color-mix(in srgb, var(--basalt-accent) 40%, var(--basalt-invert-fg));
+  --basalt-focus-ring: 2px solid var(--basalt-focus-color);
 
   /* Eyebrow: mono, uppercase, tracked (H6, find labels, notice actions) */
   --basalt-tracking-eyebrow: 0.1em;
