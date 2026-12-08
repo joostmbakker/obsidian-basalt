@@ -740,4 +740,95 @@ const overlays = {
   ],
 };
 
-export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar, overlays];
+/* ------------------------------------------------------------------------ */
+/* Global Search and embedded queries                                        */
+/* ------------------------------------------------------------------------ */
+
+// Search reuses the native tree row, collapse icon and flair. GUESS: result
+// count and toggle labels; the fixtures show the states selected by Obsidian.
+function searchResult(title, { matches = [], collapsed = false, focus = false } = {}) {
+  return `
+    <div class="tree-item search-result${collapsed ? " is-collapsed" : ""}">
+      <div class="tree-item-self is-clickable mod-collapsible search-result-file-title">
+        <div class="tree-item-icon collapse-icon${collapsed ? " is-collapsed" : ""}">${icon("right-triangle")}</div>
+        <div class="tree-item-inner">${title}</div>
+        <div class="tree-item-flair-outer"><span class="tree-item-flair">${matches.length}</span></div>
+      </div>
+      <div class="search-result-file-matches"${collapsed ? ' style="display: none"' : ""}>
+        ${matches.map((match, index) => `<div class="search-result-file-match${focus && index === 1 ? " has-focus" : ""}">${match}</div>`).join("")}
+      </div>
+    </div>`;
+}
+
+const searchMatch = '<span class="search-result-file-matched-text">station</span>';
+const searchResults = searchResult("North-Pier-SamplingStationInstrumentCalibrationAndFieldMaintenanceLog", {
+  matches: [`The ${searchMatch} log lists calibration readings and instrument checks.`, `Bring the ${searchMatch} checklist and the spare battery pack.`],
+  focus: true,
+}) + searchResult("Sampling procedures", {
+  matches: [`Return each ${searchMatch} kit before leaving.`],
+  collapsed: true,
+});
+
+function globalSearch({ empty = false } = {}) {
+  const name = empty ? "weather station export" : "station";
+  const controls = `
+    <div class="search-row">
+      <div class="global-search-input-container search-input-container">
+        <input type="search" aria-label="Search" value="${name}" placeholder="Search…">
+        <div class="search-input-clear-button" aria-label="Clear search"></div>
+        <div class="clickable-icon input-right-decorator" aria-label="Search help">${icon("file-search")}</div>
+      </div>
+      <div class="clickable-icon" aria-label="Search settings">${icon("settings")}</div>
+    </div>
+    ${empty ? `<div class="search-params">${toggle("Show more context")}</div>` : ""}
+    <div class="search-results-info">
+      <div class="search-results-result-count">${empty ? "0 results" : "2 results"}</div>
+      <select class="dropdown" aria-label="Sort order"><option>File name (A to Z)</option><option>Modified time</option></select>
+    </div>`;
+  return `
+    <div class="workspace-split mod-horizontal mod-sidedock mod-left-split">
+      <div class="workspace-tabs mod-top">
+        <div class="workspace-tab-container">
+          <div class="workspace-leaf mod-active">
+            <div class="workspace-leaf-content" data-type="search">
+              ${controls}
+              <div class="search-result-container mod-global-search">
+                ${empty ? '<div class="search-empty-state">No matches found.</div>' : searchResults}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+const embeddedSearch = `
+  <div class="view-content">
+    <div class="markdown-preview-view markdown-rendered" style="padding: 0 16px">
+      <p>Notes from the field crew.</p>
+      <div class="internal-query">
+        <div class="internal-query-header">
+          <span class="internal-query-header-icon">${icon("file-search")}</span>
+          <span class="internal-query-header-title">station</span>
+        </div>
+        <div class="search-result-container">${searchResults}</div>
+      </div>
+    </div>
+  </div>`;
+
+const search = {
+  id: "search",
+  title: "Global Search and embedded queries",
+  frames: [
+    { label: "Global Search · hovered and keyboard-highlighted matches", width: 240, height: 385,
+      html: globalSearch(),
+      force: [{ sel: ".search-result-file-match:first-child", states: ["hover"] }] },
+    { label: "Global Search · filters and empty results", width: 190, height: 250,
+      html: globalSearch({ empty: true }),
+      force: [{ sel: ".search-results-info .dropdown", states: ["focus", "focus-visible"] }] },
+    { label: "Embedded query · expanded and collapsed results", width: 385, height: 435,
+      html: rootLeaf({ type: "markdown", title: "Station notes", content: embeddedSearch }) },
+  ],
+};
+
+export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar, overlays, search];
