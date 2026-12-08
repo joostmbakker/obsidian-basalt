@@ -498,9 +498,24 @@ const linkContent = `
       <div class="cm-line">
         <span class="cm-hmd-internal-link"><span class="cm-underline">Internal link</span></span> ·
         <span class="cm-link"><span class="cm-underline">External link</span></span> ·
+        <span class="cm-url"><span class="cm-underline">https://example.com</span></span> ·
         <span class="cm-hmd-internal-link is-unresolved"><span class="cm-underline">Unresolved link</span></span>
       </div>
     </div>
+  </div>`;
+
+// These classes reproduce the selected and unselected branches in app.css.
+const accentFillContent = `
+  <div class="modal-sidebar-inner" style="padding: 20px">
+    <div class="modal-sidebar-list">
+      <div class="modal-sidebar-list-item is-active">
+        <div class="modal-sidebar-list-item-details">
+          Selected item <span class="u-muted">Secondary detail</span>
+        </div>
+      </div>
+      <div class="modal-sidebar-list-item">Another item</div>
+    </div>
+    <div><button class="mod-cta">Primary action</button></div>
   </div>`;
 
 const links = {
@@ -511,7 +526,9 @@ const links = {
       html: rootLeaf({ type: "markdown", title: "Links and fonts", content: linkContent }) },
     { label: "Hover on resolved and unresolved links", width: 660, height: 600,
       html: rootLeaf({ type: "markdown", title: "Links and fonts", content: linkContent }),
-      force: [{ sel: ".internal-link, .external-link, .cm-hmd-internal-link, .cm-link", states: ["hover"] }] },
+      force: [{ sel: ".internal-link, .external-link, .cm-hmd-internal-link, .cm-link, .cm-url, .cm-underline", states: ["hover"] }] },
+    { label: "Selected label and primary button", width: 360, height: 190,
+      html: accentFillContent },
   ],
 };
 
