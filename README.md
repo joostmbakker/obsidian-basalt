@@ -95,6 +95,7 @@ losing their background tint.
 | Callouts         | A mono title in the callout colour and a hairline rule, without a tinted box   |
 | Canvas           | Mono group labels with a colour swatch and dashed group frames                 |
 | Graph            | Monochrome nodes and links, with the accent on the current note                |
+| PDF viewer       | Recessed document mat, a compact find bar and a clear current thumbnail       |
 | Tables and Bases | Square hairline borders and a quiet header row                                 |
 | Properties       | Muted keys above a dashed hairline                                             |
 | Controls         | 28px buttons with a hairline ring and an ink primary button                    |
@@ -227,8 +228,8 @@ scripts/build.sh
 node scripts/preview/preview.mjs /path/to/obsidian/app.css
 ```
 
-Options: `--only graph,find` (fixtures: `tabbar`, `graph`, `find`, `notices`,
-`empty`), `--modes dark`, `--theme other.css`, `--out dir`, `--scale 2`. Output
+Options: `--only graph,find,pdf` selects fixtures. Use `--modes dark`,
+`--theme other.css`, `--out dir` or `--scale 2` to adjust the preview. Output
 goes to the gitignored `preview-out/`. It needs Playwright installed globally
 (`npm i -g playwright`) and a Chromium it can launch (`CHROMIUM_PATH` to pick
 one). `app.css` is Obsidian's file: pass its path, never commit it.

@@ -1,0 +1,99 @@
+/* --- PDF viewer ------------------------------------------------------------ */
+
+/* Mat and page edges for the standalone viewer, embeds and link previews. */
+.pdf-container {
+  --pdf-background: var(--basalt-bg-sidebar);
+  --pdf-sidebar-background: var(--basalt-surface-1);
+  --pdf-shadow: 0 0 0 1px var(--basalt-border);
+  --pdf-spread-shadow: 0 0 0 1px var(--basalt-line);
+  --pdf-thumbnail-shadow: 0 0 0 1px var(--basalt-border);
+}
+
+:is(.workspace-leaf-content[data-type="pdf"], .pdf-embed, .pdf-container) .pdf-toolbar {
+  background-color: var(--basalt-surface-1);
+  border-bottom-color: var(--basalt-border);
+}
+
+.pdf-sidebar-container {
+  border-inline-end-color: var(--basalt-border);
+}
+
+.pdf-findbar-settings {
+  background-color: var(--basalt-surface-1);
+  box-shadow: var(--basalt-shadow-float);
+}
+
+.pdf-page-input,
+.pdf-page-numbers,
+.pdf-find-results-count,
+.pdf-sidebar-container .thumbnail::after {
+  font-family: var(--basalt-font-mono);
+}
+
+.pdf-page-numbers,
+.pdf-find-results-count {
+  color: var(--basalt-text-muted);
+}
+
+.pdf-find-results-count {
+  margin-inline: var(--size-4-1);
+  font-size: var(--basalt-ui-size-1);
+  font-style: normal;
+}
+
+/* The generic search field overrides Obsidian's invalid border. */
+.pdf-findbar input[type="search"][aria-invalid="true"] {
+  border-color: var(--color-red);
+}
+
+.pdf-sidebar-container .thumbnail::after {
+  background-color: var(--basalt-surface-2);
+  border-radius: var(--basalt-radius-1);
+}
+
+.pdf-sidebar-container .thumbnail.selected {
+  border-color: var(--basalt-active);
+}
+
+.pdf-sidebar-container .thumbnail.selected::before {
+  box-shadow: 0 0 0 2px var(--basalt-accent);
+}
+
+.pdf-sidebar-container .thumbnail.selected::after {
+  background-color: var(--basalt-invert-bg);
+  color: var(--basalt-invert-fg);
+}
+
+/* The native thumbnail link suppresses its focus outline. */
+.pdf-sidebar-container .pdf-thumbnail-view a:focus-visible .thumbnail {
+  outline: var(--basalt-focus-ring);
+  outline-offset: 2px;
+}
+
+/* The native 350px container and 300px field minima push the search input out
+   of a narrow desktop split. Keep page scrolling in the native scrollport
+   and let the find field shrink before its neighboring controls. */
+body:not(.is-mobile) :is(.pdf-container, .pdf-content-container),
+body:not(.is-mobile) .pdf-findbar .pdf-search-wrapper,
+body:not(.is-mobile) .pdf-findbar .search-input-container,
+body:not(.is-mobile) .pdf-findbar input[type="search"] {
+  min-width: 0;
+}
+
+body:not(.is-mobile) .pdf-findbar .pdf-search-wrapper {
+  max-width: 100%;
+}
+
+body:not(.is-mobile) .pdf-findbar .search-input-container {
+  flex: 0 1 300px;
+}
+
+/* The PDF find field also has clear and match-case controls inside it. Give
+   the entered query back the space normally used by the magnifier. */
+body:not(.is-mobile) .pdf-findbar .search-input-container::before {
+  display: none;
+}
+
+body:not(.is-mobile) .pdf-findbar input[type="search"] {
+  padding-inline-start: var(--size-4-2);
+}

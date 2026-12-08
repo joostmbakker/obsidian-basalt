@@ -42,4 +42,5 @@
 @import "app/scrollbars.css";
 @import "views/canvas.css";
 @import "views/graph.css";
+@import "views/pdf.css";
 @import "views/bases.css";

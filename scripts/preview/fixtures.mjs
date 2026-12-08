@@ -900,4 +900,133 @@ const backlinksFixture = {
   ],
 };
 
-export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar, overlays, search, backlinksFixture];
+/* ------------------------------------------------------------------------ */
+/* PDF viewer                                                                  */
+/* ------------------------------------------------------------------------ */
+
+// The standalone, embed and popup wrappers follow the Obsidian 1.14.4 DOM.
+// Simulate the PDF.js page and thumbnail pixels with fixed sample artwork.
+function pdfPage(width) {
+  return `<div class="page" data-page-number="1" style="width:${width}px; margin:16px auto">
+    <div class="canvasWrapper">
+      <div style="background:#fff; color:#151515; min-height:${Math.round(width * 1.29)}px; padding:24px;
+                  font:14px/1.5 Georgia, serif">
+        <strong style="color:#151515; font-size:18px">Research specimen</strong>
+        <p>Specimen selection text and diagram</p>
+        <div style="display:flex; gap:4px; height:56px">
+          <div style="background:#268cc7; flex:1"></div>
+          <div style="background:#ed522e; flex:1"></div>
+          <div style="background:#42a666; flex:1"></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function pdfIcon(label, name) {
+  return `<div class="clickable-icon" aria-label="${label}">${icon(name)}</div>`;
+}
+
+function pdfToolbar() {
+  return `<div class="pdf-toolbar">
+    <div class="pdf-toolbar-left">
+      ${pdfIcon("Toggle sidebar", "file-text")}
+      ${pdfIcon("Sidebar options", "chevron-down")}
+      <div class="pdf-toolbar-spacer"></div>
+      ${pdfIcon("Zoom out", "minus")}
+      <div class="pdf-toolbar-divider"></div>
+      ${pdfIcon("Zoom in", "plus")}
+      ${pdfIcon("Display options", "chevron-down")}
+      <div class="pdf-toolbar-spacer"></div>
+      <input class="pdf-page-input" type="number" aria-label="Page number" value="1">
+      <span class="pdf-page-numbers">/ 2</span>
+    </div>
+    <div class="pdf-toolbar-right"></div>
+  </div>`;
+}
+
+function pdfFind() {
+  return `<div class="pdf-findbar pdf-toolbar">
+    <div class="pdf-search-wrapper">
+      <div class="pdf-findbar-message"><span class="pdf-toolbar-label pdf-find-results-count">1 of 2</span></div>
+      <div class="search-input-container global-search-input-container">
+        <input type="search" aria-label="Find in PDF" value="specimen">
+        <div class="search-input-clear-button" aria-label="Clear search"></div>
+        <div class="input-right-decorator clickable-icon" aria-label="Match case">${icon("case-sensitive")}</div>
+      </div>
+      <button class="pdf-toolbar-button clickable-icon" aria-label="Previous result">${icon("arrow-up")}</button>
+      <button class="pdf-toolbar-button clickable-icon" aria-label="Next result">${icon("arrow-down")}</button>
+      <div class="clickable-icon pdf-findbar-settings-btn" aria-label="Search settings">${icon("settings")}</div>
+      <div class="pdf-toolbar-divider"></div>
+      ${pdfIcon("Close", "x")}
+    </div>
+  </div>`;
+}
+
+function pdfSidebar(view) {
+  const pagePixels = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAqCAIAAABdg87FAAAAVklEQVR4nGP4T2PAMGoB8RaIkguItYBGYDhZEEA0INMCGgE6WqDWcxwrAkq9DdLDioBSTsvSsKJRC0YtGJoW0AiMWjBqwagFoxaMWjBqwagFoxZQBwAAU3MvgzwwdZMAAAAASUVORK5CYII=";
+  const thumbnails = [1, 2].map(page => `<a href="#page=${page}">
+    <div class="thumbnail${page === 1 ? " selected" : ""}" data-loaded="true" data-page-label="${page}"
+      style="--thumbnail-width:92px; --thumbnail-height:118px">
+      <img class="thumbnailImage" src="${pagePixels}" alt="">
+    </div>
+  </a>`).join("");
+  return `<div class="pdf-sidebar-container" data-view="${view === "outline" ? "2" : "1"}">
+    <div class="pdf-sidebar-content-wrapper">
+      <div class="pdf-sidebar-content">
+        <div class="pdf-thumbnail-view${view === "outline" ? " hidden" : ""}">${thumbnails}</div>
+        <div class="pdf-outline-view${view === "outline" ? "" : " hidden"}">
+          <div class="tree-item"><div class="tree-item-self mod-active"><div class="tree-item-inner">First specimen</div><div class="tree-item-flair">1</div></div></div>
+          <div class="tree-item"><div class="tree-item-self"><div class="tree-item-inner">Second specimen</div><div class="tree-item-flair">2</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="pdf-sidebar-resizer"></div>
+  </div>`;
+}
+
+function pdfViewer({ width, sidebar, find = false }) {
+  return `<div class="pdf-container" style="--findbar-height:40px">
+    <div class="pdf-content-container${sidebar ? " sidebarOpen" : ""}${find ? " findbarOpen" : ""}">
+      <div class="pdf-viewer-container" tabindex="0">
+        <div class="pdfViewer">${pdfPage(width)}</div>
+      </div>
+      ${sidebar ? pdfSidebar(sidebar) : ""}
+      ${find ? pdfFind() : ""}
+    </div>
+  </div>`;
+}
+
+function pdfLeaf(options) {
+  return rootLeaf({
+    type: "pdf",
+    title: "Research specimen",
+    content: `<div class="view-content">${pdfToolbar()}${pdfViewer(options)}</div>`,
+  });
+}
+
+function pdfEmbed(width, height) {
+  return `<div class="internal-embed pdf-embed" style="height:${height}px">
+    ${pdfToolbar()}${pdfViewer({ width })}
+  </div>`;
+}
+
+const pdf = {
+  id: "pdf",
+  title: "PDF viewer chrome",
+  frames: [
+    { label: "Standalone · thumbnails and find", width: 650, height: 460,
+      html: pdfLeaf({ width: 340, sidebar: "thumbs", find: true }),
+      force: [{ sel: ".pdf-thumbnail-view a:nth-child(2)", states: ["focus", "focus-visible"] }] },
+    { label: "Narrow split · outline and find", width: 340, height: 420,
+      html: pdfLeaf({ width: 176, sidebar: "outline", find: true }) },
+    { label: "Note embed", width: 540, height: 360,
+      html: `<div class="markdown-rendered">${pdfEmbed(340, 360)}</div>` },
+    { label: "Link preview", width: 420, height: 320,
+      html: `<div class="popover hover-popover" style="position:relative; inset:auto; opacity:1; width:100%; max-height:none">
+        ${pdfEmbed(340, 320)}
+      </div>` },
+  ],
+};
+
+export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar, overlays, search, backlinksFixture, pdf];
