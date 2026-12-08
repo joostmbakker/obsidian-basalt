@@ -22,6 +22,8 @@
   --basalt-text-muted: #9e9e9f;
   --basalt-text-faint: #828183;
   --basalt-accent: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
+  --basalt-accent-text: color-mix(in srgb, var(--basalt-accent) 70%, var(--basalt-text-strong));
+  --basalt-accent-ink: #000000;
   --basalt-accent-hover: color-mix(in srgb, var(--basalt-accent) 85%, #ffffff);
   --basalt-toggle-thumb: #ffffff;
   --basalt-invert-bg: #ededeb;
@@ -88,6 +90,8 @@
   --basalt-text-muted: #545456;
   --basalt-text-faint: #6e6d70;
   --basalt-accent: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
+  --basalt-accent-text: color-mix(in srgb, var(--basalt-accent) 73%, var(--basalt-accent-ink));
+  --basalt-accent-ink: #000000;
   --basalt-accent-hover: color-mix(in srgb, var(--basalt-accent) 85%, #ffffff);
   --basalt-toggle-thumb: #ffffff;
   --basalt-invert-bg: #141414;

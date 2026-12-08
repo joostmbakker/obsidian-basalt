@@ -27,6 +27,19 @@
   color: var(--basalt-text-strong);
 }
 
+/* Obsidian dims the secondary text inside selected accent-filled rows. */
+.modal-sidebar-list-item.is-active .u-muted,
+.modal-sidebar-list-item.is-active:hover .u-muted {
+  opacity: 1;
+}
+
+/* These Obsidian labels use the fill colour as small text by default. */
+.feedback-banner-dismiss-button,
+.community-item-badge.mod-update,
+.suggestion-item.mod-complex .suggestion-action {
+  color: var(--text-accent);
+}
+
 .prompt {
   border-radius: var(--modal-radius);
 }

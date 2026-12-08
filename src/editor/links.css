@@ -17,11 +17,18 @@
 }
 
 .markdown-rendered a.internal-link:hover,
-.markdown-rendered a.external-link:hover,
 .cm-s-obsidian span.cm-hmd-internal-link:hover,
-.cm-s-obsidian span.cm-link:hover {
-  color: var(--basalt-accent);
-  text-decoration-color: var(--basalt-accent);
+.cm-s-obsidian span.cm-hmd-internal-link:hover .cm-underline {
+  color: var(--link-color-hover);
+  text-decoration-color: currentColor;
+}
+
+/* CodeMirror sets link colours on the nested text as well as the wrapper. */
+.markdown-rendered a.external-link:hover,
+.cm-s-obsidian span:is(.cm-link, .cm-url):hover,
+.cm-s-obsidian span:is(.cm-link, .cm-url):hover :is(a, .cm-underline) {
+  color: var(--link-external-color-hover);
+  text-decoration-color: currentColor;
 }
 
 .markdown-rendered a.internal-link.is-unresolved,
