@@ -32,3 +32,20 @@
 .markdown-source-view.mod-cm6 .cm-table-widget th .table-cell-wrapper {
   padding: 0;
 }
+
+@media print {
+  .print .markdown-rendered table {
+    max-inline-size: 100%;
+  }
+
+  /* Printed tables cannot be scrolled to reveal columns beyond the page. */
+  .print .markdown-rendered :is(th, td) {
+    padding: 0.35em 0.55em;
+    overflow-wrap: anywhere;
+  }
+
+  .print .markdown-rendered th {
+    max-inline-size: 16ch;
+    overflow-wrap: break-word;
+  }
+}

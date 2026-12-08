@@ -57,3 +57,10 @@
   opacity: 1;
   color: var(--basalt-text-muted);
 }
+
+@media print {
+  /* Keep a short listing together when it fits on the next page. */
+  .print .markdown-rendered pre {
+    break-inside: avoid;
+  }
+}
