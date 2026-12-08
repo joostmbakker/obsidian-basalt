@@ -664,4 +664,80 @@ const statusBar = {
   ],
 };
 
-export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar];
+/* ------------------------------------------------------------------------ */
+/* Hover preview and autocomplete                                            */
+/* ------------------------------------------------------------------------ */
+
+const overlayNote = "<p>The field team records water depth, wind direction and sample temperature at every station. Readings are compared with the previous day's log before the instrument is repacked.</p>";
+
+// GUESS: standalone popover content follows app.css's markdown embed selectors.
+// The frame supplies the coordinates normally chosen by Obsidian's layout code.
+const previewOverlay = `
+  <div class="popover hover-popover" style="inset: 56px auto auto 48px; --popover-width: 366px;">
+    <div class="markdown-embed">
+      <div class="markdown-embed-content">
+        <div class="markdown-preview-view markdown-rendered show-properties">
+          <h2>Station notes</h2>
+          <div class="metadata-container" data-property-count="1">
+            <div class="metadata-property">
+              <div class="metadata-property-key">Station</div>
+              <div class="metadata-property-value">North pier</div>
+            </div>
+          </div>
+          <p>Read the <a href="#" class="internal-link">Instrument checklist</a> before starting.</p>
+          <pre><code>sample --station north-pier</code></pre>
+          <div class="internal-embed inline-embed markdown-embed">
+            <div class="markdown-embed-content">
+              <div class="markdown-preview-view markdown-rendered"><p>Spare batteries are in the blue case.</p></div>
+            </div>
+          </div>
+          ${overlayNote.repeat(5)}
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+const overlayMatches = [
+  "Station notes", "Station readings", "Station checklist", "Station archive", "Station map", "Station contacts",
+  "Station index", "Station equipment", "Station coordinates", "Station reports", "Station schedule", "Station photos",
+];
+const overlaySuggestion = `
+  <div class="suggestion-container" style="inset: 112px auto auto 24px;">
+    <div class="suggestion">
+      ${overlayMatches.map((label, index) => `<div class="suggestion-item${index ? "" : " is-selected"}">${label}</div>`).join("")}
+    </div>
+  </div>`;
+
+// GUESS: match spans follow app.css; CodeMirror normally supplies the list's
+// scrollable box and the coordinates based on the cursor position.
+const completionOverlay = `
+  <div class="cm-tooltip cm-tooltip-autocomplete" style="inset: 112px auto auto 24px;">
+    <ul role="listbox" style="overflow: auto; margin: 0;">
+      ${overlayMatches.map((label, index) => `<li role="option"${index ? "" : ' aria-selected="true"'}><span class="cm-completionLabel">${label}</span></li>`).join("")}
+    </ul>
+  </div>`;
+
+function overlayFrame(label, width, height, overlay, editor = false) {
+  const content = editor
+    ? `<div class="view-content">${editorBody({ live: true, matches: false })}</div>`
+    : `<div class="view-content"><div class="markdown-preview-view markdown-rendered" style="padding: 0 16px">${overlayNote.repeat(6)}</div></div>`;
+
+  return {
+    label,
+    width,
+    height,
+    html: rootLeaf({ type: "markdown", title: "Instrument log", content }) + overlay,
+  };
+}
+
+const overlays = {
+  id: "overlays",
+  title: "Hover preview and autocomplete",
+  frames: [
+    overlayFrame("Hover preview · properties, code and embedded note", 520, 510, previewOverlay),
+    overlayFrame("Wikilink suggestions · narrow split", 310, 450, overlaySuggestion, true),
+    overlayFrame("CodeMirror autocomplete · narrow split", 310, 450, completionOverlay, true),
+  ],
+};
+
+export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar, overlays];
