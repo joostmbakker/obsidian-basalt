@@ -75,7 +75,13 @@ button above.
 into `<your vault>/.obsidian/themes/Basalt/`, then select Basalt under
 **Settings → Appearance → Themes**.
 
-Requires Obsidian 1.6 or later. Tested on Obsidian 1.14 (desktop).
+Requires Obsidian 1.14.4 or later. The compatibility baseline is the macOS
+desktop app and installer, both version 1.14.4.
+
+Obsidian 1.6.2 uses RGB channel lists for `--callout-color` and `--canvas-color`.
+Basalt uses the CSS colors expected by 1.14.4. Tests with the 1.6.2 app and
+installer showed warning callouts losing their warning color and Canvas groups
+losing their background tint.
 
 ## Features
 
