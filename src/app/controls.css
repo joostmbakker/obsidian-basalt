@@ -146,3 +146,8 @@ body:not(.is-mobile) .setting-group.mod-list .checkbox-container:focus-visible,
   background-color: var(--toggle-thumb-color);
   box-shadow: none;
 }
+
+/* Obsidian's compact Search options use the fill colour as hover text. */
+.search-results-info .dropdown:hover {
+  color: var(--text-accent);
+}
