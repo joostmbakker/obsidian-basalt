@@ -831,4 +831,73 @@ const search = {
   ],
 };
 
-export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar, overlays, search];
+/* ------------------------------------------------------------------------ */
+/* Backlinks and outgoing links                                             */
+/* ------------------------------------------------------------------------ */
+
+// Pane, result, and footer markup follows Obsidian 1.14.4. The replica
+// renders native states without running the note index or link navigation.
+function linkMatch(text, matched) {
+  return `<div class="search-result-file-match tappable">${text.replace(matched, `<span class="search-result-file-matched-text">${matched}</span>`)}</div>`;
+}
+
+function linkResult(title, snippets, { collapsed = false, focused = false } = {}) {
+  return `
+    <div class="tree-item search-result${collapsed ? " is-collapsed" : ""}">
+      <div class="tree-item-self search-result-file-title is-clickable${focused ? " has-focus" : ""}" draggable="true">
+        <div class="tree-item-icon collapse-icon${collapsed ? " is-collapsed" : ""}">${icon("right-triangle")}</div>
+        <div class="tree-item-inner">${title}</div><div class="tree-item-flair-outer"><span class="tree-item-flair">${snippets.length}</span></div>
+      </div>
+      <div class="search-result-file-matches"${collapsed ? ' style="display: none"' : ""}>${snippets.join("")}</div>
+    </div>`;
+}
+
+function linkSection(title, count, { collapsed = false } = {}) {
+  const state = collapsed ? " is-collapsed" : "";
+  return `<div class="tree-item-self is-clickable${state}" aria-label="Click to ${collapsed ? "expand" : "collapse"}"><span class="tree-item-icon collapse-icon${state}">${icon("right-triangle")}</span><div class="tree-item-inner">${title}</div>${count ? `<div class="tree-item-flair-outer"><span class="tree-item-flair">${count}</span></div>` : ""}</div>`;
+}
+
+const backlinkRows = linkResult("Rem — From sensor data to the queue", [
+  linkMatch("A bounded pipeline keeps each consumer independent.", "pipeline"),
+  linkMatch("The pipeline stages own independent buffers.", "pipeline"),
+], { focused: true }) + linkResult("Queue design", [linkMatch("The pipeline starts at the sensor.", "pipeline")], { collapsed: true });
+
+const mentionRows = linkResult("Field notes", [linkMatch("The pipeline is ready for field testing.", "pipeline")]);
+
+function backlinkPane({ embedded = false } = {}) {
+  const header = `<div class="nav-header"><div class="nav-buttons-container"><div class="clickable-icon nav-action-button" aria-label="Collapse results">${icon("list")}</div><div class="clickable-icon nav-action-button" aria-label="Show search filter">${icon("file-search")}</div></div><div class="search-input-container"><input type="search" placeholder="Search…" value="pipeline"><div class="search-input-clear-button"></div></div></div>`;
+  return `${embedded ? "" : header}<div class="backlink-pane">
+    ${linkSection("Linked mentions", 2)}
+    ${embedded ? header : ""}
+    <div class="search-result-container"><div class="search-results-children">${backlinkRows}</div></div>
+    ${linkSection("Unlinked mentions", embedded ? 0 : 1, { collapsed: embedded })}
+    <div class="search-result-container"><div class="search-results-children">${embedded ? "" : mentionRows}</div></div>
+  </div>`;
+}
+
+function outgoingItem(title) {
+  return `<div class="tree-item-self is-clickable outgoing-link-item" draggable="true"><div class="tree-item-inner">${title}</div></div>`;
+}
+
+const outgoingPane = `<div class="outgoing-link-pane">
+  ${linkSection("Links", 2)}
+  <div class="search-result-container">${outgoingItem("Rem — From sensor data to the queue")}${outgoingItem("Queue design")}</div>
+  ${linkSection("Unlinked mentions", 0, { collapsed: true })}
+  <div class="search-result-container"></div>
+</div>`;
+
+const backlinksFixture = {
+  id: "backlinks",
+  title: "Backlinks and outgoing links",
+  frames: [
+    { label: "Sidebar backlinks · linked and unlinked mentions, filter and actions", width: 340, height: 640,
+      html: sideLeaf({ type: "backlink", content: `<div class="view-content">${backlinkPane()}</div>` }),
+      force: [{ sel: ".search-result-file-match:first-child", states: ["hover"] }, { sel: ".search-result:nth-child(2) > .tree-item-self", states: ["focus", "focus-visible"] }] },
+    { label: "Sidebar outgoing links · links and collapsed mentions", width: 340, height: 640,
+      html: sideLeaf({ type: "outgoing-link", content: `<div class="view-content">${outgoingPane}</div>` }) },
+    { label: "Embedded backlinks · note footer", width: 720, height: 680,
+      html: rootLeaf({ type: "markdown", title: "Pipeline notes", content: `<div class="view-content"><div class="markdown-preview-view markdown-rendered" style="padding: 24px"><h1>Pipeline notes</h1><p>Sensor readings enter the <a class="internal-link" href="#">pipeline</a> through a bounded queue. Each stage owns one buffer.</p><div class="embedded-backlinks">${backlinkPane({ embedded: true })}</div></div></div>` }) },
+  ],
+};
+
+export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar, overlays, search, backlinksFixture];
