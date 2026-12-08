@@ -8,6 +8,13 @@
   border: 1px solid var(--basalt-border);
 }
 
+.popover.hover-popover,
+.suggestion-container,
+.cm-tooltip.cm-tooltip-autocomplete {
+  background-color: var(--basalt-surface-1);
+  box-shadow: var(--basalt-shadow-float);
+}
+
 .modal-bg {
   background-color: var(--basalt-scrim);
 }
@@ -25,6 +32,19 @@
 .vertical-tab-nav-item.is-active {
   background-color: var(--basalt-active);
   color: var(--basalt-text-strong);
+}
+
+/* Obsidian dims the secondary text inside selected accent-filled rows. */
+.modal-sidebar-list-item.is-active .u-muted,
+.modal-sidebar-list-item.is-active:hover .u-muted {
+  opacity: 1;
+}
+
+/* These Obsidian labels use the fill colour as small text by default. */
+.feedback-banner-dismiss-button,
+.community-item-badge.mod-update,
+.suggestion-item.mod-complex .suggestion-action {
+  color: var(--text-accent);
 }
 
 .prompt {

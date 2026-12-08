@@ -498,9 +498,24 @@ const linkContent = `
       <div class="cm-line">
         <span class="cm-hmd-internal-link"><span class="cm-underline">Internal link</span></span> ·
         <span class="cm-link"><span class="cm-underline">External link</span></span> ·
+        <span class="cm-url"><span class="cm-underline">https://example.com</span></span> ·
         <span class="cm-hmd-internal-link is-unresolved"><span class="cm-underline">Unresolved link</span></span>
       </div>
     </div>
+  </div>`;
+
+// These classes reproduce the selected and unselected branches in app.css.
+const accentFillContent = `
+  <div class="modal-sidebar-inner" style="padding: 20px">
+    <div class="modal-sidebar-list">
+      <div class="modal-sidebar-list-item is-active">
+        <div class="modal-sidebar-list-item-details">
+          Selected item <span class="u-muted">Secondary detail</span>
+        </div>
+      </div>
+      <div class="modal-sidebar-list-item">Another item</div>
+    </div>
+    <div><button class="mod-cta">Primary action</button></div>
   </div>`;
 
 const links = {
@@ -511,7 +526,9 @@ const links = {
       html: rootLeaf({ type: "markdown", title: "Links and fonts", content: linkContent }) },
     { label: "Hover on resolved and unresolved links", width: 660, height: 600,
       html: rootLeaf({ type: "markdown", title: "Links and fonts", content: linkContent }),
-      force: [{ sel: ".internal-link, .external-link, .cm-hmd-internal-link, .cm-link", states: ["hover"] }] },
+      force: [{ sel: ".internal-link, .external-link, .cm-hmd-internal-link, .cm-link, .cm-url, .cm-underline", states: ["hover"] }] },
+    { label: "Selected label and primary button", width: 360, height: 190,
+      html: accentFillContent },
   ],
 };
 
@@ -601,4 +618,415 @@ const explorerFixture = {
   ],
 };
 
-export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture];
+/* ------------------------------------------------------------------------ */
+/* Status bar                                                                */
+/* ------------------------------------------------------------------------ */
+
+// The replica positions each bar against its own frame in place of the window.
+// Item and counter markup follows Obsidian 1.14.4's desktop status bar.
+function statusBarFrame({ label, width, crowded = false }) {
+  const paragraph = '<p>The status bar overlays these lines as the note scrolls. Each reading is checked against the previous entry before it goes into the field log.</p>';
+  const content = `<div class="view-content"><div class="markdown-preview-view markdown-rendered" style="padding: 0 16px">${paragraph.repeat(8)}</div></div>`;
+
+  return {
+    label,
+    width,
+    height: 245,
+    html: `
+      <div style="position: relative; display: flex; flex-direction: column; --status-bar-position: absolute;${crowded ? " zoom: 1.25;" : ""}">
+        ${rootLeaf({ type: "markdown", title: "Field log", content })}
+        <div class="status-bar">
+          <div class="status-bar-item plugin-backlink mod-clickable">12 backlinks</div>
+          <div class="status-bar-item plugin-properties mod-clickable">4 properties</div>
+          <div class="status-bar-item plugin-editor-status mod-clickable" aria-label="Editor mode">
+            <span class="status-bar-item-icon">${icon("file-text")}</span>
+          </div>
+          <div class="status-bar-item plugin-word-count">
+            <span class="status-bar-item-segment">1,247 words</span>
+            <span class="status-bar-item-segment">7,536 characters</span>
+          </div>
+          <div class="status-bar-item plugin-sync" data-tooltip-position="top" aria-label="Sync">
+            <div class="status-bar-item-segment"><span class="status-bar-item-icon sync-status-icon">${icon("rotate-ccw")}</span></div>
+          </div>
+          ${crowded ? '<div class="status-bar-item mod-clickable">Indexing project notes and attachment metadata</div>' : ""}
+        </div>
+      </div>`,
+    force: [{ sel: ".status-bar-item.plugin-backlink", states: ["hover"] }],
+  };
+}
+
+const statusBar = {
+  id: "status-bar",
+  title: "Status bar",
+  frames: [
+    statusBarFrame({ label: "Reading view · counters over note text", width: 720 }),
+    statusBarFrame({ label: "Narrow viewport · extra plugin status at 125% zoom", width: 340, crowded: true }),
+  ],
+};
+
+/* ------------------------------------------------------------------------ */
+/* Hover preview and autocomplete                                            */
+/* ------------------------------------------------------------------------ */
+
+const overlayNote = "<p>The field team records water depth, wind direction and sample temperature at every station. Readings are compared with the previous day's log before the instrument is repacked.</p>";
+
+// GUESS: standalone popover content follows app.css's markdown embed selectors.
+// The frame supplies the coordinates normally chosen by Obsidian's layout code.
+const previewOverlay = `
+  <div class="popover hover-popover" style="inset: 56px auto auto 48px; --popover-width: 366px;">
+    <div class="markdown-embed">
+      <div class="markdown-embed-content">
+        <div class="markdown-preview-view markdown-rendered show-properties">
+          <h2>Station notes</h2>
+          <div class="metadata-container" data-property-count="1">
+            <div class="metadata-property">
+              <div class="metadata-property-key">Station</div>
+              <div class="metadata-property-value">North pier</div>
+            </div>
+          </div>
+          <p>Read the <a href="#" class="internal-link">Instrument checklist</a> before starting.</p>
+          <pre><code>sample --station north-pier</code></pre>
+          <div class="internal-embed inline-embed markdown-embed">
+            <div class="markdown-embed-content">
+              <div class="markdown-preview-view markdown-rendered"><p>Spare batteries are in the blue case.</p></div>
+            </div>
+          </div>
+          ${overlayNote.repeat(5)}
+        </div>
+      </div>
+    </div>
+  </div>`;
+
+const overlayMatches = [
+  "Station notes", "Station readings", "Station checklist", "Station archive", "Station map", "Station contacts",
+  "Station index", "Station equipment", "Station coordinates", "Station reports", "Station schedule", "Station photos",
+];
+const overlaySuggestion = `
+  <div class="suggestion-container" style="inset: 112px auto auto 24px;">
+    <div class="suggestion">
+      ${overlayMatches.map((label, index) => `<div class="suggestion-item${index ? "" : " is-selected"}">${label}</div>`).join("")}
+    </div>
+  </div>`;
+
+// GUESS: match spans follow app.css; CodeMirror normally supplies the list's
+// scrollable box and the coordinates based on the cursor position.
+const completionOverlay = `
+  <div class="cm-tooltip cm-tooltip-autocomplete" style="inset: 112px auto auto 24px;">
+    <ul role="listbox" style="overflow: auto; margin: 0;">
+      ${overlayMatches.map((label, index) => `<li role="option"${index ? "" : ' aria-selected="true"'}><span class="cm-completionLabel">${label}</span></li>`).join("")}
+    </ul>
+  </div>`;
+
+function overlayFrame(label, width, height, overlay, editor = false) {
+  const content = editor
+    ? `<div class="view-content">${editorBody({ live: true, matches: false })}</div>`
+    : `<div class="view-content"><div class="markdown-preview-view markdown-rendered" style="padding: 0 16px">${overlayNote.repeat(6)}</div></div>`;
+
+  return {
+    label,
+    width,
+    height,
+    html: rootLeaf({ type: "markdown", title: "Instrument log", content }) + overlay,
+  };
+}
+
+const overlays = {
+  id: "overlays",
+  title: "Hover preview and autocomplete",
+  frames: [
+    overlayFrame("Hover preview · properties, code and embedded note", 520, 510, previewOverlay),
+    overlayFrame("Wikilink suggestions · narrow split", 310, 450, overlaySuggestion, true),
+    overlayFrame("CodeMirror autocomplete · narrow split", 310, 450, completionOverlay, true),
+  ],
+};
+
+/* ------------------------------------------------------------------------ */
+/* Global Search and embedded queries                                        */
+/* ------------------------------------------------------------------------ */
+
+// Search reuses the native tree row, collapse icon and flair. GUESS: result
+// count and toggle labels; the fixtures show the states selected by Obsidian.
+function searchResult(title, { matches = [], collapsed = false, focus = false } = {}) {
+  return `
+    <div class="tree-item search-result${collapsed ? " is-collapsed" : ""}">
+      <div class="tree-item-self is-clickable mod-collapsible search-result-file-title">
+        <div class="tree-item-icon collapse-icon${collapsed ? " is-collapsed" : ""}">${icon("right-triangle")}</div>
+        <div class="tree-item-inner">${title}</div>
+        <div class="tree-item-flair-outer"><span class="tree-item-flair">${matches.length}</span></div>
+      </div>
+      <div class="search-result-file-matches"${collapsed ? ' style="display: none"' : ""}>
+        ${matches.map((match, index) => `<div class="search-result-file-match${focus && index === 1 ? " has-focus" : ""}">${match}</div>`).join("")}
+      </div>
+    </div>`;
+}
+
+const searchMatch = '<span class="search-result-file-matched-text">station</span>';
+const searchResults = searchResult("North-Pier-SamplingStationInstrumentCalibrationAndFieldMaintenanceLog", {
+  matches: [`The ${searchMatch} log lists calibration readings and instrument checks.`, `Bring the ${searchMatch} checklist and the spare battery pack.`],
+  focus: true,
+}) + searchResult("Sampling procedures", {
+  matches: [`Return each ${searchMatch} kit before leaving.`],
+  collapsed: true,
+});
+
+function globalSearch({ empty = false } = {}) {
+  const name = empty ? "weather station export" : "station";
+  const controls = `
+    <div class="search-row">
+      <div class="global-search-input-container search-input-container">
+        <input type="search" aria-label="Search" value="${name}" placeholder="Search…">
+        <div class="search-input-clear-button" aria-label="Clear search"></div>
+        <div class="clickable-icon input-right-decorator" aria-label="Search help">${icon("file-search")}</div>
+      </div>
+      <div class="clickable-icon" aria-label="Search settings">${icon("settings")}</div>
+    </div>
+    ${empty ? `<div class="search-params">${toggle("Show more context")}</div>` : ""}
+    <div class="search-results-info">
+      <div class="search-results-result-count">${empty ? "0 results" : "2 results"}</div>
+      <select class="dropdown" aria-label="Sort order"><option>File name (A to Z)</option><option>Modified time</option></select>
+    </div>`;
+  return `
+    <div class="workspace-split mod-horizontal mod-sidedock mod-left-split">
+      <div class="workspace-tabs mod-top">
+        <div class="workspace-tab-container">
+          <div class="workspace-leaf mod-active">
+            <div class="workspace-leaf-content" data-type="search">
+              ${controls}
+              <div class="search-result-container mod-global-search">
+                ${empty ? '<div class="search-empty-state">No matches found.</div>' : searchResults}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+
+const embeddedSearch = `
+  <div class="view-content">
+    <div class="markdown-preview-view markdown-rendered" style="padding: 0 16px">
+      <p>Notes from the field crew.</p>
+      <div class="internal-query">
+        <div class="internal-query-header">
+          <span class="internal-query-header-icon">${icon("file-search")}</span>
+          <span class="internal-query-header-title">station</span>
+        </div>
+        <div class="search-result-container">${searchResults}</div>
+      </div>
+    </div>
+  </div>`;
+
+const search = {
+  id: "search",
+  title: "Global Search and embedded queries",
+  frames: [
+    { label: "Global Search · hovered and keyboard-highlighted matches", width: 240, height: 385,
+      html: globalSearch(),
+      force: [{ sel: ".search-result-file-match:first-child", states: ["hover"] }] },
+    { label: "Global Search · filters and empty results", width: 190, height: 250,
+      html: globalSearch({ empty: true }),
+      force: [{ sel: ".search-results-info .dropdown", states: ["focus", "focus-visible"] }] },
+    { label: "Embedded query · expanded and collapsed results", width: 385, height: 435,
+      html: rootLeaf({ type: "markdown", title: "Station notes", content: embeddedSearch }) },
+  ],
+};
+
+/* ------------------------------------------------------------------------ */
+/* Backlinks and outgoing links                                             */
+/* ------------------------------------------------------------------------ */
+
+// Pane, result, and footer markup follows Obsidian 1.14.4. The replica
+// renders native states without running the note index or link navigation.
+function linkMatch(text, matched) {
+  return `<div class="search-result-file-match tappable">${text.replace(matched, `<span class="search-result-file-matched-text">${matched}</span>`)}</div>`;
+}
+
+function linkResult(title, snippets, { collapsed = false, focused = false } = {}) {
+  return `
+    <div class="tree-item search-result${collapsed ? " is-collapsed" : ""}">
+      <div class="tree-item-self search-result-file-title is-clickable${focused ? " has-focus" : ""}" draggable="true">
+        <div class="tree-item-icon collapse-icon${collapsed ? " is-collapsed" : ""}">${icon("right-triangle")}</div>
+        <div class="tree-item-inner">${title}</div><div class="tree-item-flair-outer"><span class="tree-item-flair">${snippets.length}</span></div>
+      </div>
+      <div class="search-result-file-matches"${collapsed ? ' style="display: none"' : ""}>${snippets.join("")}</div>
+    </div>`;
+}
+
+function linkSection(title, count, { collapsed = false } = {}) {
+  const state = collapsed ? " is-collapsed" : "";
+  return `<div class="tree-item-self is-clickable${state}" aria-label="Click to ${collapsed ? "expand" : "collapse"}"><span class="tree-item-icon collapse-icon${state}">${icon("right-triangle")}</span><div class="tree-item-inner">${title}</div>${count ? `<div class="tree-item-flair-outer"><span class="tree-item-flair">${count}</span></div>` : ""}</div>`;
+}
+
+const backlinkRows = linkResult("Rem — From sensor data to the queue", [
+  linkMatch("A bounded pipeline keeps each consumer independent.", "pipeline"),
+  linkMatch("The pipeline stages own independent buffers.", "pipeline"),
+], { focused: true }) + linkResult("Queue design", [linkMatch("The pipeline starts at the sensor.", "pipeline")], { collapsed: true });
+
+const mentionRows = linkResult("Field notes", [linkMatch("The pipeline is ready for field testing.", "pipeline")]);
+
+function backlinkPane({ embedded = false } = {}) {
+  const header = `<div class="nav-header"><div class="nav-buttons-container"><div class="clickable-icon nav-action-button" aria-label="Collapse results">${icon("list")}</div><div class="clickable-icon nav-action-button" aria-label="Show search filter">${icon("file-search")}</div></div><div class="search-input-container"><input type="search" placeholder="Search…" value="pipeline"><div class="search-input-clear-button"></div></div></div>`;
+  return `${embedded ? "" : header}<div class="backlink-pane">
+    ${linkSection("Linked mentions", 2)}
+    ${embedded ? header : ""}
+    <div class="search-result-container"><div class="search-results-children">${backlinkRows}</div></div>
+    ${linkSection("Unlinked mentions", embedded ? 0 : 1, { collapsed: embedded })}
+    <div class="search-result-container"><div class="search-results-children">${embedded ? "" : mentionRows}</div></div>
+  </div>`;
+}
+
+function outgoingItem(title) {
+  return `<div class="tree-item-self is-clickable outgoing-link-item" draggable="true"><div class="tree-item-inner">${title}</div></div>`;
+}
+
+const outgoingPane = `<div class="outgoing-link-pane">
+  ${linkSection("Links", 2)}
+  <div class="search-result-container">${outgoingItem("Rem — From sensor data to the queue")}${outgoingItem("Queue design")}</div>
+  ${linkSection("Unlinked mentions", 0, { collapsed: true })}
+  <div class="search-result-container"></div>
+</div>`;
+
+const backlinksFixture = {
+  id: "backlinks",
+  title: "Backlinks and outgoing links",
+  frames: [
+    { label: "Sidebar backlinks · linked and unlinked mentions, filter and actions", width: 340, height: 640,
+      html: sideLeaf({ type: "backlink", content: `<div class="view-content">${backlinkPane()}</div>` }),
+      force: [{ sel: ".search-result-file-match:first-child", states: ["hover"] }, { sel: ".search-result:nth-child(2) > .tree-item-self", states: ["focus", "focus-visible"] }] },
+    { label: "Sidebar outgoing links · links and collapsed mentions", width: 340, height: 640,
+      html: sideLeaf({ type: "outgoing-link", content: `<div class="view-content">${outgoingPane}</div>` }) },
+    { label: "Embedded backlinks · note footer", width: 720, height: 680,
+      html: rootLeaf({ type: "markdown", title: "Pipeline notes", content: `<div class="view-content"><div class="markdown-preview-view markdown-rendered" style="padding: 24px"><h1>Pipeline notes</h1><p>Sensor readings enter the <a class="internal-link" href="#">pipeline</a> through a bounded queue. Each stage owns one buffer.</p><div class="embedded-backlinks">${backlinkPane({ embedded: true })}</div></div></div>` }) },
+  ],
+};
+
+/* ------------------------------------------------------------------------ */
+/* PDF viewer                                                                  */
+/* ------------------------------------------------------------------------ */
+
+// The standalone, embed and popup wrappers follow the Obsidian 1.14.4 DOM.
+// Simulate the PDF.js page and thumbnail pixels with fixed sample artwork.
+function pdfPage(width) {
+  return `<div class="page" data-page-number="1" style="width:${width}px; margin:16px auto">
+    <div class="canvasWrapper">
+      <div style="background:#fff; color:#151515; min-height:${Math.round(width * 1.29)}px; padding:24px;
+                  font:14px/1.5 Georgia, serif">
+        <strong style="color:#151515; font-size:18px">Research specimen</strong>
+        <p>Specimen selection text and diagram</p>
+        <div style="display:flex; gap:4px; height:56px">
+          <div style="background:#268cc7; flex:1"></div>
+          <div style="background:#ed522e; flex:1"></div>
+          <div style="background:#42a666; flex:1"></div>
+        </div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function pdfIcon(label, name) {
+  return `<div class="clickable-icon" aria-label="${label}">${icon(name)}</div>`;
+}
+
+function pdfToolbar() {
+  return `<div class="pdf-toolbar">
+    <div class="pdf-toolbar-left">
+      ${pdfIcon("Toggle sidebar", "file-text")}
+      ${pdfIcon("Sidebar options", "chevron-down")}
+      <div class="pdf-toolbar-spacer"></div>
+      ${pdfIcon("Zoom out", "minus")}
+      <div class="pdf-toolbar-divider"></div>
+      ${pdfIcon("Zoom in", "plus")}
+      ${pdfIcon("Display options", "chevron-down")}
+      <div class="pdf-toolbar-spacer"></div>
+      <input class="pdf-page-input" type="number" aria-label="Page number" value="1">
+      <span class="pdf-page-numbers">/ 2</span>
+    </div>
+    <div class="pdf-toolbar-right"></div>
+  </div>`;
+}
+
+function pdfFind() {
+  return `<div class="pdf-findbar pdf-toolbar">
+    <div class="pdf-search-wrapper">
+      <div class="pdf-findbar-message"><span class="pdf-toolbar-label pdf-find-results-count">1 of 2</span></div>
+      <div class="search-input-container global-search-input-container">
+        <input type="search" aria-label="Find in PDF" value="specimen">
+        <div class="search-input-clear-button" aria-label="Clear search"></div>
+        <div class="input-right-decorator clickable-icon" aria-label="Match case">${icon("case-sensitive")}</div>
+      </div>
+      <button class="pdf-toolbar-button clickable-icon" aria-label="Previous result">${icon("arrow-up")}</button>
+      <button class="pdf-toolbar-button clickable-icon" aria-label="Next result">${icon("arrow-down")}</button>
+      <div class="clickable-icon pdf-findbar-settings-btn" aria-label="Search settings">${icon("settings")}</div>
+      <div class="pdf-toolbar-divider"></div>
+      ${pdfIcon("Close", "x")}
+    </div>
+  </div>`;
+}
+
+function pdfSidebar(view) {
+  const pagePixels = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAqCAIAAABdg87FAAAAVklEQVR4nGP4T2PAMGoB8RaIkguItYBGYDhZEEA0INMCGgE6WqDWcxwrAkq9DdLDioBSTsvSsKJRC0YtGJoW0AiMWjBqwagFoxaMWjBqwagFoxZQBwAAU3MvgzwwdZMAAAAASUVORK5CYII=";
+  const thumbnails = [1, 2].map(page => `<a href="#page=${page}">
+    <div class="thumbnail${page === 1 ? " selected" : ""}" data-loaded="true" data-page-label="${page}"
+      style="--thumbnail-width:92px; --thumbnail-height:118px">
+      <img class="thumbnailImage" src="${pagePixels}" alt="">
+    </div>
+  </a>`).join("");
+  return `<div class="pdf-sidebar-container" data-view="${view === "outline" ? "2" : "1"}">
+    <div class="pdf-sidebar-content-wrapper">
+      <div class="pdf-sidebar-content">
+        <div class="pdf-thumbnail-view${view === "outline" ? " hidden" : ""}">${thumbnails}</div>
+        <div class="pdf-outline-view${view === "outline" ? "" : " hidden"}">
+          <div class="tree-item"><div class="tree-item-self mod-active"><div class="tree-item-inner">First specimen</div><div class="tree-item-flair">1</div></div></div>
+          <div class="tree-item"><div class="tree-item-self"><div class="tree-item-inner">Second specimen</div><div class="tree-item-flair">2</div></div></div>
+        </div>
+      </div>
+    </div>
+    <div class="pdf-sidebar-resizer"></div>
+  </div>`;
+}
+
+function pdfViewer({ width, sidebar, find = false }) {
+  return `<div class="pdf-container" style="--findbar-height:40px">
+    <div class="pdf-content-container${sidebar ? " sidebarOpen" : ""}${find ? " findbarOpen" : ""}">
+      <div class="pdf-viewer-container" tabindex="0">
+        <div class="pdfViewer">${pdfPage(width)}</div>
+      </div>
+      ${sidebar ? pdfSidebar(sidebar) : ""}
+      ${find ? pdfFind() : ""}
+    </div>
+  </div>`;
+}
+
+function pdfLeaf(options) {
+  return rootLeaf({
+    type: "pdf",
+    title: "Research specimen",
+    content: `<div class="view-content">${pdfToolbar()}${pdfViewer(options)}</div>`,
+  });
+}
+
+function pdfEmbed(width, height) {
+  return `<div class="internal-embed pdf-embed" style="height:${height}px">
+    ${pdfToolbar()}${pdfViewer({ width })}
+  </div>`;
+}
+
+const pdf = {
+  id: "pdf",
+  title: "PDF viewer chrome",
+  frames: [
+    { label: "Standalone · thumbnails and find", width: 650, height: 460,
+      html: pdfLeaf({ width: 340, sidebar: "thumbs", find: true }),
+      force: [{ sel: ".pdf-thumbnail-view a:nth-child(2)", states: ["focus", "focus-visible"] }] },
+    { label: "Narrow split · outline and find", width: 340, height: 420,
+      html: pdfLeaf({ width: 176, sidebar: "outline", find: true }) },
+    { label: "Note embed", width: 540, height: 360,
+      html: `<div class="markdown-rendered">${pdfEmbed(340, 360)}</div>` },
+    { label: "Link preview", width: 420, height: 320,
+      html: `<div class="popover hover-popover" style="position:relative; inset:auto; opacity:1; width:100%; max-height:none">
+        ${pdfEmbed(340, 320)}
+      </div>` },
+  ],
+};
+
+export const FIXTURES = [tabbar, graph, find, notice, empty, links, explorerFixture, statusBar, overlays, search, backlinksFixture, pdf];

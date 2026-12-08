@@ -1,0 +1,67 @@
+/* --- Global Search & embedded queries -------------------------------------- */
+
+:is(.search-result-container.mod-global-search, .internal-query .search-result-container) {
+  --search-result-background: var(--basalt-surface-1);
+}
+
+:is(.search-result-container.mod-global-search, .internal-query) .search-result-file-title {
+  --nav-item-weight: 500;
+  --nav-item-weight-hover: 500;
+}
+
+:is(.search-result-container.mod-global-search, .internal-query) .search-result-file-title .tree-item-inner,
+:is(.search-result-container.mod-global-search, .internal-query) .search-result-file-match,
+.internal-query .internal-query-header-title {
+  overflow-wrap: anywhere;
+}
+
+:is(.search-result-container.mod-global-search, .internal-query) .search-result-file-matches {
+  font-size: var(--basalt-ui-size-4);
+}
+
+:is(.search-result-container.mod-global-search, .internal-query) .search-result-file-matched-text {
+  background-color: var(--basalt-surface-3);
+  color: var(--basalt-text-strong);
+  font-weight: 600;
+}
+
+:is(.search-result-container.mod-global-search, .internal-query) .search-result-file-match.mobile-tap {
+  background-color: var(--basalt-active);
+}
+
+@media (hover: hover) {
+  :is(.search-result-container.mod-global-search, .internal-query) .search-result-file-match:hover {
+    background-color: var(--basalt-hover);
+  }
+}
+
+:is(.search-result-container.mod-global-search, .internal-query) :is(.tree-item-flair, .search-empty-state, .search-info-more-matches) {
+  color: var(--basalt-text-muted);
+}
+
+[data-type="search"] .global-search-input-container {
+  min-inline-size: 0;
+}
+
+/* Let the sort control move below the count before truncating its label. */
+[data-type="search"] .search-results-info {
+  flex-wrap: wrap;
+  gap: var(--size-4-1) var(--size-4-2);
+}
+
+[data-type="search"] .search-results-info .dropdown {
+  margin-inline-start: auto;
+  max-width: 100%;
+}
+
+[data-type="search"] .search-results-result-count {
+  font-family: var(--basalt-font-mono);
+  font-size: var(--basalt-ui-size-2);
+}
+
+.internal-query .internal-query-header-title {
+  color: var(--basalt-text-muted);
+  font-family: var(--basalt-font-mono);
+  font-size: var(--basalt-ui-size-4);
+  text-align: start;
+}

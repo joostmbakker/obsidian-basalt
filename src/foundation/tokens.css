@@ -22,6 +22,8 @@
   --basalt-text-muted: #9e9e9f;
   --basalt-text-faint: #828183;
   --basalt-accent: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
+  --basalt-accent-text: color-mix(in srgb, var(--basalt-accent) 70%, var(--basalt-text-strong));
+  --basalt-accent-ink: #000000;
   --basalt-accent-hover: color-mix(in srgb, var(--basalt-accent) 85%, #ffffff);
   --basalt-toggle-thumb: #ffffff;
   --basalt-invert-bg: #ededeb;
@@ -88,6 +90,8 @@
   --basalt-text-muted: #545456;
   --basalt-text-faint: #6e6d70;
   --basalt-accent: hsl(var(--accent-h) var(--accent-s) var(--accent-l));
+  --basalt-accent-text: color-mix(in srgb, var(--basalt-accent) 73%, var(--basalt-accent-ink));
+  --basalt-accent-ink: #000000;
   --basalt-accent-hover: color-mix(in srgb, var(--basalt-accent) 85%, #ffffff);
   --basalt-toggle-thumb: #ffffff;
   --basalt-invert-bg: #141414;
@@ -161,11 +165,15 @@
   --basalt-ui-size-5: 13px;
   --basalt-ui-size-6: 14px;
 
-  /* Accent halos: soft for pointer focus and hover, full for keyboard focus */
+  /* Accent halos supplement the keyboard stroke or soft field focus. */
   --basalt-accent-tint-soft: color-mix(in srgb, var(--basalt-accent) 22%, transparent);
   --basalt-accent-tint: color-mix(in srgb, var(--basalt-accent) 30%, transparent);
   --basalt-focus-ring-soft: 0 0 0 3px var(--basalt-accent-tint-soft);
-  --basalt-focus-ring: 0 0 0 3px var(--basalt-accent-tint);
+
+  /* Bias the opaque stroke toward contrasting ink even at extreme custom accents. */
+  --basalt-focus-color: color-mix(in srgb, var(--basalt-accent) 40%, var(--basalt-text-strong));
+  --basalt-focus-color-invert: color-mix(in srgb, var(--basalt-accent) 40%, var(--basalt-invert-fg));
+  --basalt-focus-ring: 2px solid var(--basalt-focus-color);
 
   /* Eyebrow: mono, uppercase, tracked (H6, find labels, notice actions) */
   --basalt-tracking-eyebrow: 0.1em;

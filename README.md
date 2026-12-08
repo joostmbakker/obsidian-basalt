@@ -75,7 +75,13 @@ button above.
 into `<your vault>/.obsidian/themes/Basalt/`, then select Basalt under
 **Settings → Appearance → Themes**.
 
-Requires Obsidian 1.6 or later. Tested on Obsidian 1.14 (desktop).
+Requires Obsidian 1.14.4 or later. The compatibility baseline is the macOS
+desktop app and installer, both version 1.14.4.
+
+Obsidian 1.6.2 uses RGB channel lists for `--callout-color` and `--canvas-color`.
+Basalt uses the CSS colors expected by 1.14.4. Tests with the 1.6.2 app and
+installer showed warning callouts losing their warning color and Canvas groups
+losing their background tint.
 
 ## Features
 
@@ -89,6 +95,7 @@ Requires Obsidian 1.6 or later. Tested on Obsidian 1.14 (desktop).
 | Callouts         | A mono title in the callout colour and a hairline rule, without a tinted box   |
 | Canvas           | Mono group labels with a colour swatch and dashed group frames                 |
 | Graph            | Monochrome nodes and links, with the accent on the current note                |
+| PDF viewer       | Recessed document mat, a compact find bar and a clear current thumbnail       |
 | Tables and Bases | Square hairline borders and a quiet header row                                 |
 | Properties       | Muted keys above a dashed hairline                                             |
 | Controls         | 28px buttons with a hairline ring and an ink primary button                    |
@@ -133,6 +140,24 @@ Obsidian override these; the theme doesn't touch the `*-override` variables.
   [`src/fonts/OFL-SourceSerif4.txt`](src/fonts/OFL-SourceSerif4.txt).
 
 `theme.css` carries both copyright notices and the licence text.
+
+## Reporting issues
+
+Use [GitHub Issues](https://github.com/joostmbakker/obsidian-basalt/issues/new/choose)
+to report a bug or request a feature. Search open and closed issues first, and
+keep each report focused on one problem. Include Basalt and Obsidian versions,
+your operating system, dark or light mode, affected note modes, reproduction
+steps and a screenshot when useful. Remove private content before sharing.
+
+For bugs, compare with the default Obsidian theme and, when possible, test with
+community plugins and CSS snippets disabled in a sandbox vault. If a plugin or
+snippet is needed to reproduce the problem, include a minimal example. Reports
+that have not been isolated yet are welcome; say what remains untested.
+Basalt targets desktop; mobile is currently untested.
+
+New reports receive `status: needs triage`. Maintainer review sets priority
+and an area, then marks the report accepted or needing reproduction. Priority
+reflects user impact, not a promised release date.
 
 ## Development
 
@@ -203,8 +228,8 @@ scripts/build.sh
 node scripts/preview/preview.mjs /path/to/obsidian/app.css
 ```
 
-Options: `--only graph,find` (fixtures: `tabbar`, `graph`, `find`, `notices`,
-`empty`), `--modes dark`, `--theme other.css`, `--out dir`, `--scale 2`. Output
+Options: `--only graph,find,pdf` selects fixtures. Use `--modes dark`,
+`--theme other.css`, `--out dir` or `--scale 2` to adjust the preview. Output
 goes to the gitignored `preview-out/`. It needs Playwright installed globally
 (`npm i -g playwright`) and a Chromium it can launch (`CHROMIUM_PATH` to pick
 one). `app.css` is Obsidian's file: pass its path, never commit it.
@@ -212,6 +237,39 @@ one). `app.css` is Obsidian's file: pass its path, never commit it.
 The harness renders replicas, not the app: layout JS, CodeMirror, plugins and
 the graph renderer don't run. Confirm visual changes in Obsidian itself, in
 dark and light mode, reading and live preview.
+
+### PDF export smoke test
+
+Copy both notes from [`scripts/preview/notes/`](scripts/preview/notes/) into the
+same folder in a Basalt vault. Open **PDF Export Smoke** and run **Export to
+PDF** from the command palette in dark mode and again in light mode. Use the
+same paper size and margins for both exports.
+
+Check that the code block stays on one page, that the five-column table keeps
+the **WIDE TABLE END** cell, and that all 40 numbered rows, the embedded note,
+the link and the footnote appear. Inspect the PDF font list with `pdffonts` and
+the link target with `pdfinfo -url`.
+
+On Obsidian 1.14.4 for macOS, both Letter exports rendered the same five pages
+and embedded Basalt Serif, Geist and Geist Mono. A separate export with a
+Courier New print-font override embedded it for body text. The screen styles
+for the tested elements matched before and after the print rules in both
+Reading View and Live Preview.
+
+### Mermaid smoke test
+
+Copy **Mermaid smoke fixture** and **Mermaid embed host** from
+[`scripts/preview/notes/`](scripts/preview/notes/) into the same folder in a
+Basalt vault. Open both notes in Reading View and Live Preview. Switch between
+dark and light while the diagrams are open. Check labels, arrows, sequence
+notes, the explicitly colored node and the link on **Downstream report**.
+Obsidian applies its dark-mode SVG filter to the entire diagram, including
+author colors.
+
+Export **Mermaid smoke fixture** from each mode and check that the sequence
+diagram retains the rightmost participant and the **Acknowledge successful
+processing** message. On Obsidian 1.14.4 for macOS, both Letter exports included
+the complete sequence diagram and the flowchart link.
 
 </details>
 

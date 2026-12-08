@@ -16,7 +16,7 @@ Errors (exit 1):
                (skipped when the local, untracked SPEC.md is absent)
   unused-token a --basalt-* token defined in src/foundation/ and never read
   undefined    var(--basalt-*) that no module defines
-  contrast     a text token below its floor (CONTRAST below) on a surface
+  contrast     a text or focus colour below its floor on a surface or fill
   important    !important without a comment on its line or the line above
 With --app-css, also warns about Obsidian variables mappings.css sets that
 Obsidian's app.css never reads (warning only: plugins and JS may read them).
@@ -32,16 +32,25 @@ TOKENS = "foundation/tokens.css"
 MODES = (".theme-dark", ".theme-light")
 
 # (text token, floor, surfaces it must clear). 4.5:1 is WCAG AA body text;
-# 3:1 is AA large text and UI components (accent marks state and link hover,
-# never body copy). Faint is small real text (status bar, H6, breadcrumbs), so
+# 3:1 is AA large text and UI components (e.g. accent state indicators).
+# Faint is small real text (H6, breadcrumbs), so
 # it needs body contrast on every ground except surface-3 (pressed fills).
-SURFACES = ["bg", "bg-sidebar", "surface-1", "surface-2", "surface-3"]
+SURFACES = ["--basalt-" + name for name in ("bg", "bg-sidebar", "surface-1", "surface-2", "surface-3")]
 CONTRAST = [
-    ("text", 4.5, SURFACES),
-    ("text-strong", 4.5, SURFACES),
-    ("text-muted", 4.5, SURFACES),
-    ("text-faint", 4.5, ["bg", "bg-sidebar", "surface-1", "surface-2"]),
-    ("accent", 3.0, SURFACES),
+    ("--basalt-text", 4.5, SURFACES),
+    ("--basalt-text-strong", 4.5, SURFACES),
+    ("--basalt-text-muted", 4.5, SURFACES),
+    ("--basalt-text-faint", 4.5, SURFACES[:-1]),
+    ("--basalt-accent", 3.0, SURFACES),
+    ("--text-accent", 4.5, SURFACES),
+    ("--link-color-hover", 4.5, ["--background-primary", "--background-primary-alt"]),
+    ("--link-external-color-hover", 4.5, ["--background-primary", "--background-primary-alt"]),
+    ("--text-on-accent", 4.5, ["--interactive-accent", "--interactive-accent-hover"]),
+    ("--basalt-accent-ink", 4.5, ["--interactive-accent", "--interactive-accent-hover"]),
+]
+FOCUS_CONTRAST = [
+    ("--basalt-focus-color", 3.0, SURFACES),
+    ("--basalt-focus-color-invert", 3.0, ["--basalt-invert-bg", "--basalt-invert-bg-hover"]),
 ]
 
 NAMED = ("white|black|red|green|blue|gray|grey|silver|maroon|purple|fuchsia|lime|"
@@ -110,9 +119,11 @@ def scrub(value):
 # --- colour maths -------------------------------------------------------------
 
 def parse_colour(value, scope, depth=0):
+    if depth >= 10:
+        return None
     value = value.strip()
     m = re.fullmatch(r"var\((--[\w-]+)\)", value)
-    if m and depth < 10 and m.group(1) in scope:
+    if m and m.group(1) in scope:
         return parse_colour(scope[m.group(1)], scope, depth + 1)
     m = re.fullmatch(r"#([0-9a-fA-F]{6})", value)
     if m:
@@ -126,6 +137,20 @@ def parse_colour(value, scope, depth=0):
     if m and all(v in scope for v in m.groups()):
         h, s, l = (float(scope[v].rstrip("%")) for v in m.groups())
         return colorsys.hls_to_rgb(h / 360, l / 100, s / 100)
+    # Opaque sRGB mixes of two tokens, as used by the focus colours.
+    m = re.fullmatch(r"color-mix\(in srgb,\s*(var\(--[\w-]+\))\s+([\d.]+)%,\s*(var\(--[\w-]+\)|#[0-9a-fA-F]{6})\)", value)
+    if m:
+        first, percentage, second = m.groups()
+        a = parse_colour(first, scope, depth + 1)
+        b = parse_colour(second, scope, depth + 1)
+        weight = float(percentage) / 100
+        if a is not None and b is not None:
+            return tuple(x * weight + y * (1 - weight) for x, y in zip(a, b))
+    m = re.fullmatch(r"contrast-color\((.+)\)", value)
+    if m:
+        fill = parse_colour(m.group(1), scope, depth + 1)
+        if fill is not None:
+            return max(((0, 0, 0), (1, 1, 1)), key=lambda ink: contrast(ink, fill))
     return None
 
 
@@ -159,8 +184,9 @@ def main(argv):
         decls += [(rel,) + d for d in declarations(rel, raw[rel])]
 
     mode_scope = {m: {} for m in MODES}
-    mode_line = {m: {} for m in MODES}
+    mode_location = {m: {} for m in MODES}
     shared_scope = {}
+    shared_location = {}
     defined_foundation, defined_any, used = {}, set(), set()
 
     for rel, line, sel, prop, value in decls:
@@ -170,10 +196,10 @@ def main(argv):
         if prop.startswith("--"):
             if sel in MODES:
                 mode_scope[sel][prop] = value
-                if in_tokens:
-                    mode_line[sel][prop] = line
+                mode_location[sel][prop] = (rel, line)
             elif sel == ", ".join(MODES) or sel == ",".join(MODES):
                 shared_scope[prop] = value
+                shared_location[prop] = (rel, line)
         if prop.startswith("--basalt-"):
             defined_any.add(prop)
             if rel.startswith("foundation/"):
@@ -218,23 +244,31 @@ def main(argv):
 
     # Contrast floors, per mode.
     for mode in MODES:
-        scope = dict(shared_scope)
-        scope.update(mode_scope[mode])
-        for text, floor, grounds in CONTRAST:
-            at = mode_line[mode].get("--basalt-" + text, "?")
-            fg = parse_colour(scope.get("--basalt-" + text, ""), scope)
-            if fg is None:
-                err(TOKENS, at, "contrast", "%s: can't parse --basalt-%s" % (mode, text))
-                continue
-            for ground in grounds:
-                bg = parse_colour(scope.get("--basalt-" + ground, ""), scope)
-                if bg is None:
-                    err(TOKENS, at, "contrast", "%s: can't parse --basalt-%s" % (mode, ground))
+        scope = shared_scope | mode_scope[mode]
+        locations = shared_location | mode_location[mode]
+        cases = [
+            (mode, scope, CONTRAST + FOCUS_CONTRAST),
+            # Per-channel extremes bound the luminance of the opaque sRGB mix
+            # for any user accent, including completely black or white.
+            (mode + " (black accent)", {**scope, "--accent-l": "0%"}, FOCUS_CONTRAST),
+            (mode + " (white accent)", {**scope, "--accent-l": "100%"}, FOCUS_CONTRAST),
+        ]
+        for label, colours, checks in cases:
+            for text, floor, grounds in checks:
+                rel, at = locations.get(text, (TOKENS, "?"))
+                fg = parse_colour(colours.get(text, ""), colours)
+                if fg is None:
+                    err(rel, at, "contrast", "%s: can't parse %s" % (label, text))
                     continue
-                ratio = contrast(fg, bg)
-                if ratio < floor:
-                    err(TOKENS, at, "contrast", "%s --basalt-%s on --basalt-%s is %.2f:1, floor %.1f:1"
-                        % (mode, text, ground, ratio, floor))
+                for ground in grounds:
+                    bg = parse_colour(colours.get(ground, ""), colours)
+                    if bg is None:
+                        err(rel, at, "contrast", "%s: can't parse %s" % (label, ground))
+                        continue
+                    ratio = contrast(fg, bg)
+                    if ratio < floor:
+                        err(rel, at, "contrast", "%s %s on %s is %.2f:1, floor %.1f:1"
+                            % (label, text, ground, ratio, floor))
 
     # !important needs a reason next to it.
     for rel, text in raw.items():

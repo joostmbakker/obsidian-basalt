@@ -4,6 +4,12 @@
   font-family: var(--basalt-font-sans);
 }
 
+/* Tab headers can be clipped by the scrolling tab strip. */
+.workspace-tab-header:focus-visible {
+  outline: var(--basalt-focus-ring);
+  outline-offset: -2px;
+}
+
 .workspace-tab-header.is-active .workspace-tab-header-inner-title {
   color: var(--tab-text-color-active);
 }

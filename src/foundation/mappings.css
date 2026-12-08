@@ -45,9 +45,9 @@
   --text-normal: var(--basalt-text);
   --text-muted: var(--basalt-text-muted);
   --text-faint: var(--basalt-text-faint);
-  --text-accent: var(--basalt-accent);
+  --text-accent: var(--basalt-accent-text);
   --text-accent-hover: var(--basalt-text-strong);
-  --text-on-accent: var(--basalt-invert-fg);
+  --text-on-accent: var(--basalt-accent-ink);
   --text-selection: color-mix(in srgb, var(--basalt-accent) 28%, transparent);
   --text-highlight-bg: var(--basalt-highlight);
   --caret-color: var(--basalt-text-strong);
@@ -117,12 +117,12 @@
 
   /* Links */
   --link-color: var(--basalt-text);
-  --link-color-hover: var(--basalt-accent);
+  --link-color-hover: var(--text-accent);
   --link-decoration: underline;
   --link-decoration-hover: underline;
   --link-decoration-thickness: 1px;
   --link-external-color: var(--basalt-text);
-  --link-external-color-hover: var(--basalt-accent);
+  --link-external-color-hover: var(--text-accent);
   --link-external-decoration: underline;
   --link-external-decoration-hover: underline;
   --link-unresolved-color: var(--basalt-text-muted);
@@ -280,11 +280,11 @@
   --nav-heading-color-collapsed-hover: var(--basalt-text-muted);
 
   /* Status bar */
-  --status-bar-background: transparent;
+  --status-bar-background: var(--basalt-surface-1);
   --status-bar-border-width: 0;
   --status-bar-border-color: transparent;
   --status-bar-font-size: var(--basalt-ui-size-2);
-  --status-bar-text-color: var(--basalt-text-faint);
+  --status-bar-text-color: var(--basalt-text-muted);
 
   /* Modals, prompt, menus */
   --modal-radius: var(--basalt-radius-6);
@@ -366,4 +366,13 @@
   --bases-kanban-card-radius: var(--basalt-radius-4);
   --bases-kanban-card-shadow: 0 0 0 1px var(--basalt-border);
   --bases-kanban-card-shadow-hover: 0 0 0 1px var(--basalt-border-strong);
+}
+
+/* The default red fill takes dark ink. Choose the higher contrast ink for
+   user-selected accent fills when the browser supports contrast-color(). */
+@supports (color: contrast-color(currentColor)) {
+  .theme-dark,
+  .theme-light {
+    --text-on-accent: contrast-color(var(--interactive-accent));
+  }
 }

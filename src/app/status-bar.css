@@ -5,15 +5,39 @@
   font-size: var(--basalt-ui-size-2);
   font-variant-numeric: tabular-nums;
   color: var(--status-bar-text-color);
-  background-color: transparent;
-  border: 0;
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+}
+
+@supports (backdrop-filter: blur(1px)) and (background-color: color-mix(in srgb, currentColor 94%, transparent)) {
+  @media not (prefers-reduced-transparency: reduce) {
+    .status-bar {
+      background-color: transparent;
+    }
+
+    /* Keep the blur behind the controls so it cannot change the containing
+       block of fixed-position menus or intercept clicks. */
+    .status-bar::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      border-radius: inherit;
+      pointer-events: none;
+      background-color: color-mix(in srgb, var(--status-bar-background) 94%, transparent);
+      backdrop-filter: blur(6px);
+    }
+  }
 }
 
 .status-bar-item {
   color: var(--status-bar-text-color);
+  max-inline-size: 100%;
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
 }
 
 .status-bar-item.mod-clickable:hover {
   background-color: var(--basalt-hover);
-  color: var(--basalt-text-muted);
+  color: var(--basalt-text);
 }
